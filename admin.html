@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Admin - Message Broadcaster</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 600px; margin: 50px auto; padding: 20px; }
+        input, button { padding: 10px; margin: 5px; }
+        input { width: 300px; }
+        #result { margin-top: 20px; padding: 10px; background: #f0f0f0; }
+    </style>
+</head>
+<body>
+    <h1>Admin - Broadcast Messages</h1>
+    <input type="text" id="messageInput" placeholder="Enter message to broadcast" value="Hello subscribers!">
+    <button onclick="broadcastMessage()">Broadcast to All Subscribers</button>
+    <div id="result"></div>
+
+    <script>
+        const API_URL = 'https://8jiq28y3sa.execute-api.us-east-1.amazonaws.com/prod/message';
+        
+        async function broadcastMessage() {
+            const message = document.getElementById('messageInput').value;
+            const resultDiv = document.getElementById('result');
+            
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message: message })
+                });
+                
+                const result = await response.json();
+                resultDiv.innerHTML = `<strong>✅ Broadcasted:</strong> "${message}"`;
+            } catch (error) {
+                resultDiv.innerHTML = `<strong>❌ Error:</strong> ${error.message}`;
+            }
+        }
+        
+        document.getElementById('messageInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') broadcastMessage();
+        });
+    </script>
+</body>
+</html>

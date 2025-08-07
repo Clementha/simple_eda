@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Subscriber - Real-time Messages</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 600px; margin: 50px auto; padding: 20px; }
+        .status { padding: 10px; border-radius: 4px; margin: 10px 0; }
+        .connected { background: #d4edda; color: #155724; }
+        .disconnected { background: #f8d7da; color: #721c24; }
+        .message-display { background: #f8f9fa; padding: 20px; border-radius: 4px; margin: 20px 0; min-height: 60px; border: 2px solid #007bff; }
+        .message-history { max-height: 300px; overflow-y: auto; background: white; padding: 15px; border-radius: 4px; margin-top: 20px; border: 1px solid #ddd; }
+        .message-item { padding: 8px; border-bottom: 1px solid #eee; }
+        .timestamp { color: #666; font-size: 0.9em; }
+    </style>
+</head>
+<body>
+    <h1>Subscriber - Real-time Messages</h1>
+    
+    <div id="connectionStatus" class="status disconnected">
+        Connecting to WebSocket...
+    </div>
+    
+    <div class="message-display">
+        <h3>Current Message:</h3>
+        <div id="currentMessage" style="font-size: 1.2em; font-weight: bold;">Waiting for messages...</div>
+    </div>
+    
+    <div class="message-history">
+        <h4>Message History:</h4>
+        <div id="messageHistory">No messages yet</div>
+    </div>
+
+    <script>
+        const WS_URL = 'wss://r4ni4rpegd.execute-api.us-east-1.amazonaws.com/prod';
+        let socket;
+        let messageHistory = [];
+        
+        function connect() {
+            const statusDiv = document.getElementById('connectionStatus');
+            statusDiv.textContent = 'Connecting to WebSocket...';
+            statusDiv.className = 'status disconnected';
+            
+            socket = new WebSocket(WS_URL);
+            
+            socket.onopen = function(event) {
+                console.log('WebSocket connected');
+                statusDiv.textContent = '✅ Connected - Listening for messages';
+                statusDiv.className = 'status connected';
+            };
+            
+            socket.onmessage = function(event) {
+                const data = JSON.parse(event.data);
+                console.log('Message received:', data);
+                
+                const message = data.message || data;
+                
+                // Update current message
+                document.getElementById('currentMessage').textContent = message;
+                
+                // Add to history
+                addToHistory(message);
+            };
+            
+            socket.onclose = function(event) {
+                console.log('WebSocket disconnected');
+                statusDiv.textContent = '❌ Disconnected - Attempting to reconnect...';
+                statusDiv.className = 'status disconnected';
+                
+                // Attempt to reconnect after 3 seconds
+                setTimeout(connect, 3000);
+            };
+            
+            socket.onerror = function(error) {
+                console.error('WebSocket error:', error);
+                statusDiv.textContent = '❌ Connection error - Retrying...';
+                statusDiv.className = 'status disconnected';
+            };
+        }
+        
+        function addToHistory(message) {
+            const timestamp = new Date().toLocaleTimeString();
+            messageHistory.unshift({ message, timestamp });
+            
+            // Keep only last 20 messages
+            if (messageHistory.length > 20) {
+                messageHistory = messageHistory.slice(0, 20);
+            }
+            
+            updateHistoryDisplay();
+        }
+        
+        function updateHistoryDisplay() {
+            const historyDiv = document.getElementById('messageHistory');
+            if (messageHistory.length === 0) {
+                historyDiv.innerHTML = 'No messages yet';
+                return;
+            }
+            
+            historyDiv.innerHTML = messageHistory.map(item => 
+                `<div class="message-item">
+                    <div><strong>${item.message}</strong></div>
+                    <div class="timestamp">${item.timestamp}</div>
+                </div>`
+            ).join('');
+        }
+        
+        // Start connection when page loads
+        connect();
+    </script>
+</body>
+</html>
